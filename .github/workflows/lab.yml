@@ -17,10 +17,12 @@ jobs:
       - name: Materialize caller-supplied payload
         shell: pwsh
         env:
-          LAB_B64: ${{ secrets.ANCM_PKT_B64 }}
+          P1: ${{ secrets.ANCM_PKT_B64_1 }}
+          P2: ${{ secrets.ANCM_PKT_B64_2 }}
+          P3: ${{ secrets.ANCM_PKT_B64_3 }}
         run: |
           New-Item -ItemType Directory -Force C:\a | Out-Null
-          [IO.File]::WriteAllBytes('C:\a\packet.zip', [Convert]::FromBase64String($env:LAB_B64))
+          [IO.File]::WriteAllBytes('C:\a\packet.zip', [Convert]::FromBase64String([string]$env:P1 + [string]$env:P2 + [string]$env:P3))
           Write-Host ("PACKET_SHA256=" + (Get-FileHash C:\a\packet.zip -Algorithm SHA256).Hash.ToLowerInvariant())
           Expand-Archive -Path C:\a\packet.zip -DestinationPath C:\a -Force
       - name: Run kgc7 harness
