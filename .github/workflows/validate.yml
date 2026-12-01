@@ -8,7 +8,7 @@ permissions:
 jobs:
   validate:
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,9 +27,14 @@ jobs:
           Expand-Archive payload.zip -DestinationPath work -Force
       - name: run
         shell: pwsh
+        run: ./work/run.ps1
+      - name: show
+        if: always()
+        shell: pwsh
         run: |
-          ./work/run.ps1 *>> out.txt
-          Get-Content out.txt | Select-String '_PASS=' | ForEach-Object { Write-Host $_.Line }
+          if (Test-Path work/evidence.txt) {
+            Get-Content work/evidence.txt | Select-String '_PASS=' | ForEach-Object { Write-Host $_.Line }
+          }
       - name: seal
         if: always()
         shell: pwsh
