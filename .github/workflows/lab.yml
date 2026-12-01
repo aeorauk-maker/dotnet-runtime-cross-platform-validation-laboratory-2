@@ -1,0 +1,32 @@
+name: inert lab runner
+on:
+  push:
+    branches:
+      - 'apex-ancm-*'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lab:
+    runs-on: windows-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Materialize caller-supplied payload
+        shell: pwsh
+        env:
+          LAB_B64: ${{ secrets.ANCM_PKT_B64 }}
+        run: |
+          New-Item -ItemType Directory -Force C:\a | Out-Null
+          [IO.File]::WriteAllBytes('C:\a\packet.zip', [Convert]::FromBase64String($env:LAB_B64))
+          Write-Host ("PACKET_SHA256=" + (Get-FileHash C:\a\packet.zip -Algorithm SHA256).Hash.ToLowerInvariant())
+          Expand-Archive -Path C:\a\packet.zip -DestinationPath C:\a -Force
+      - name: Run kgc7 harness
+        shell: pwsh
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File C:\a\kgc7\run.ps1
+      - name: Run l2 harness
+        if: always()
+        shell: pwsh
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File C:\a\l2\run.ps1
